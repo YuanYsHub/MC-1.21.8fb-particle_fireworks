@@ -1,5 +1,32 @@
-# 烟花大会
+# 烟花大会 (hanabi_demo_1.11.1)
 
-当前版本: hanabi_demo_1.10.1
+环境: Minecraft 1.21.8 + Fabric Loader + Fabric API + [ParticleDrawing](https://github.com/NekoWs/ParticleDrawing) (1.21.8 Fabric 版)
 
-单放: `/function hanabi_demo_1.10.1:hanabi/seiju`
+## 安装
+把本仓库 clone 到 `存档/datapacks/particle_fireworks`，游戏里执行 `/reload`。更新时 `git pull` 后再 `/reload`。
+
+## 观看
+站在会场中心执行 `/function hanabi_demo_1.11.1:show/start`，然后向南 (+Z) 走约 70 格，面朝北观看。
+每场约 62 秒，65 秒一轮循环。停止: `/function hanabi_demo_1.11.1:stop`
+
+## 样式 (单放: `/function hanabi_demo_1.11.1:hanabi/<名字>`)
+| 名字 | 称呼 | 效果 |
+| --- | --- | --- |
+| kiku | 菊 | 带拖尾大球，红变金，内层小芯 |
+| botan | 牡丹 | 无拖尾双层亮球 |
+| kamuro | 冠 | 金色长尾垂柳 |
+| dosei | 土星 | 球心 + 倾斜光环 |
+| kokoro | 心 | 双层爱心 |
+| hoshi | 星 | 双层五角星 |
+| senrin | 千轮 | 16 朵彩色小花 |
+| toranoo | 虎尾 | 地面扇形喷花 |
+| niagara | ナイアガラ | 64 格宽光瀑 |
+| seiju | 圣树 | 空中立体圣诞树 |
+
+型物 (心、星、土星) 正面朝 +Z。
+
+## 修改
+版本号 `1.x.c`：x 是第几个项目条目（每个烟花样式一个，大会编排是 11），c 是该条目的修改次数，新条目从 1 开始；完成前带 `demo`。
+
+样式在 `tools/styles/`，时间轴在 `tools/show.py`。改完把 `tools/build.py` 里的 `VERSION` 按上面的规则更新，运行 `python3 tools/build.py`。
+`data/` 是生成结果，不要手改。版本号写在命名空间里，命令随版本变化。
