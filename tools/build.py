@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "styles")]
 sys.dont_write_bytecode = True
 
-VERSION = "1.2.1"
+VERSION = "1.3.1"
 NS = "hanabi_demo_" + VERSION
 
 def write(path, lines):
