@@ -38,3 +38,10 @@ for i, t in enumerate(sorted(frames)):
     sheet.paste(img, (i * W, 0))
 sheet.save(out)
 print(r.stderr.strip().split("\n")[-1], {t: len(v) for t, v in frames.items()})
+TOP = float(os.environ.get("TOP", "0"))
+if TOP:   # 实测: 各刻离爆心 (含整体下坠前的爆点) 最远的距离
+    for t in sorted(frames):
+        if frames[t]:
+            ys = [p[1] for p in frames[t]]
+            print(t, "max_r %.1f" % max(math.dist(p[:3], (0, TOP, 0)) for p in frames[t]),
+                  "width %.1f" % (max(p[0] for p in frames[t]) - min(p[0] for p in frames[t])), "y %.0f..%.0f" % (min(ys), max(ys)))

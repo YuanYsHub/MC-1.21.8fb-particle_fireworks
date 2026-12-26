@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "styles")]
 sys.dont_write_bytecode = True
 
-VERSION = "1.12.2"
+VERSION = "1.12.3"
 NS = "hanabi_demo_" + VERSION
 
 ACB = "hanabi_acb_demo_" + VERSION
