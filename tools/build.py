@@ -5,11 +5,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "styles")]
 sys.dont_write_bytecode = True
 
-VERSION = "1.11.1"
+VERSION = "1.12.1"
 NS = "hanabi_demo_" + VERSION
 
-def write(path, lines):
-    f = ROOT / "data" / NS / "function" / (path + ".mcfunction")
+ACB = "hanabi_acb_demo_" + VERSION
+
+def write(path, lines, ns=NS):
+    f = ROOT / "data" / ns / "function" / (path + ".mcfunction")
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -20,6 +22,9 @@ def main():
     styles = {p.stem: importlib.import_module(p.stem) for p in sorted((ROOT / "tools/styles").glob("*.py"))}
     for key, m in styles.items():
         write("hanabi/" + key, ["# " + m.NAME] + m.shell("xh:one." + key, (0, 0, 0), 0))
+        if hasattr(m, "acb"):
+            write("hanabi/" + key, ["# " + m.NAME + " (AnotherColorBlock)"] + m.acb(), ACB)
+    write("stop", ["particleex clearparticle"], ACB)
     write("stop", ["schedule clear %s:show/loop" % NS, "pdraw particle delete emitter xh:*", "kill @e[type=minecraft:marker,tag=xh_center]"])
     if (ROOT / "tools/show.py").exists():
         importlib.import_module("show").build(NS, styles, write)
