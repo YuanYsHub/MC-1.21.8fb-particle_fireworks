@@ -31,8 +31,8 @@ for i, t in enumerate(sorted(frames)):
     img = Image.new("RGB", (W, H), "#070b16")
     d = ImageDraw.Draw(img, "RGBA")
     for x, y, z, cr, cg, cb, a in frames[t]:
-        depth = 88 - z
-        px, py = W / 2 + x * f / depth, H / 2 - (y - 30) * f / depth
+        depth = float(os.environ.get("CAM", "88")) - z
+        px, py = W / 2 + x * f / depth, H / 2 - (y - float(os.environ.get("CAMY", "30"))) * f / depth
         d.ellipse([px - 1.6, py - 1.6, px + 1.6, py + 1.6], fill=(int(cr * 255), int(cg * 255), int(cb * 255), int(a * 255)))
     d.text((8, 8), "%.2fs  %d" % (t / 20, len(frames[t])), fill="white")
     sheet.paste(img, (i * W, 0))
