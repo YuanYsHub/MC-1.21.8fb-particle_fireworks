@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1082 590" width="1082" height="590" font-family="sans-serif">
+<rect width="100%" height="100%" fill="#10131f"/>
+<line x1="40.0" y1="520.0" x2="900.0" y2="520.0" stroke="#667" stroke-width="2" stroke-opacity="1" stroke-linecap="round"/>
+<line x1="76.0" y1="520.0" x2="76.0" y2="388.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="76" cy="388" r="18" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="76.0" cy="388.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="76" y="540" font-size="15" fill="#fff" text-anchor="middle">3号</text>
+<text x="76" y="558" font-size="11" fill="#aab" text-anchor="middle">高120m</text>
+<text x="76" y="573" font-size="11" fill="#aab" text-anchor="middle">径60m</text>
+<line x1="152.4" y1="520.0" x2="152.4" y2="344.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="152" cy="344" r="39" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="152.4" cy="344.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="152" y="540" font-size="15" fill="#fff" text-anchor="middle">4号</text>
+<text x="152" y="558" font-size="11" fill="#aab" text-anchor="middle">高160m</text>
+<text x="152" y="573" font-size="11" fill="#aab" text-anchor="middle">径130m</text>
+<line x1="252.5" y1="520.0" x2="252.5" y2="311.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="252" cy="311" r="51" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="252.5" cy="311.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="252" y="540" font-size="15" fill="#fff" text-anchor="middle">5号</text>
+<text x="252" y="558" font-size="11" fill="#aab" text-anchor="middle">高190m</text>
+<text x="252" y="573" font-size="11" fill="#aab" text-anchor="middle">径170m</text>
+<line x1="378.4" y1="520.0" x2="378.4" y2="278.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="378" cy="278" r="66" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="378.4" cy="278.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="378" y="540" font-size="15" fill="#fff" text-anchor="middle">6号</text>
+<text x="378" y="558" font-size="11" fill="#aab" text-anchor="middle">高220m</text>
+<text x="378" y="573" font-size="11" fill="#aab" text-anchor="middle">径220m</text>
+<line x1="523.8" y1="520.0" x2="523.8" y2="245.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="524" cy="245" r="72" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="523.8" cy="245.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="524" y="540" font-size="15" fill="#fff" text-anchor="middle">7号</text>
+<text x="524" y="558" font-size="11" fill="#aab" text-anchor="middle">高250m</text>
+<text x="524" y="573" font-size="11" fill="#aab" text-anchor="middle">径240m</text>
+<line x1="686.6" y1="520.0" x2="686.6" y2="212.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="687" cy="212" r="84" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="686.6" cy="212.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="687" y="540" font-size="15" fill="#fff" text-anchor="middle">8号</text>
+<text x="687" y="558" font-size="11" fill="#aab" text-anchor="middle">高280m</text>
+<text x="687" y="573" font-size="11" fill="#aab" text-anchor="middle">径280m</text>
+<line x1="872.2" y1="520.0" x2="872.2" y2="157.0" stroke="#556" stroke-width="1" stroke-opacity="0.8" stroke-linecap="round"/>
+<circle cx="872" cy="157" r="96" fill="#ffb04022" stroke="#ffb040"/>
+<circle cx="872.2" cy="157.0" r="3" fill="#fff" fill-opacity="1"/>
+<text x="872" y="540" font-size="15" fill="#fff" text-anchor="middle">10号</text>
+<text x="872" y="558" font-size="11" fill="#aab" text-anchor="middle">高330m</text>
+<text x="872" y="573" font-size="11" fill="#aab" text-anchor="middle">径320m</text>
+<text x="20" y="26" font-size="13" fill="#aab" text-anchor="start">高度按比例；圆的直径按 0.55 倍示意绘制，避免重叠</text>
+</svg>
