@@ -1,153 +1,159 @@
 """昇龍升尾 金色椰子蕊 紫菊先紅點滅 (命名顺序参照 fireworksvision.com/shell-name)
-爆高 150 格, 开花直径约 65 格。shell() 用 /pdraw, acb() 用 /particleex, 共用同一套星体模型:
-每颗星有自己的三维方向/速度/燃尽时间, 拖尾是它飞过后留在原地、散开下坠的火星。"""
+爆高 150 格, 开花直径约 65 格。生成规则和运动逻辑按参考实拍视频:
+- 火星在弹头/星体经过的位置生成, 之后不再跟随星体, 只做很小的自由落体
+- 开花是约 40 根笔直的长拖尾: 刚生成时亮, 再转金、转黄绿, 稀疏闪烁后熄灭
+- 星尖后期变色并闪灭; 中心和升空尾迹留下淡蓝色烟线
+所有粒子都由 "第 k 个粒子在第 a 刻的位置和颜色" 描述, /pdraw 和 /particleex 共用。"""
 import math, random
 from lib import *
 
 ID, NAME = "shoryu_yashi", "昇龙 金椰芯 紫先红点灭"
-TOP, RISE = 150, 80                       # 爆点高度(格), 升空用时(刻, 4 秒)
+TOP, RISE = 150, 106                      # 爆点高度(格), 升空用时(刻, 5.3 秒)
 COLORS = ["a050ff", "ff2a3a", "ffc23c"]   # 紫, 先红, 金
-R_OUT, R_PALM = 32.5, 27              # 外层半径, 椰叶射程
-STARS, PALMS = 170, 9
-TAIL_LAG = 30                             # 龙尾最长落后刻数
+R_OUT, R_PALM = 32.5, 17                  # 外层半径, 椰子蕊半径
+STARS, PALMS = 40, 8
+T_FULL = 80.0                             # 星体飞到最大半径的刻数
 
-def sphere(i, n_):
-    y = 1 - 2 * (i + 0.5) / n_
-    h, a = math.sqrt(1 - y * y), i * 2.39996
-    return h * math.cos(a), y, h * math.sin(a)
-
-# ---------------- 星体模型 ----------------
-def stars():
-    """固定随机种子: 每次生成结果相同"""
-    rnd = random.Random(1227)
-    def jitter(d, amt):
-        v = [c + rnd.gauss(0, amt) for c in d]
-        m = math.sqrt(sum(c * c for c in v))
-        return [c / m for c in v]
-    out = []
-    tilt = rnd.random() * 6.28
-    for i in range(PALMS):                       # 椰叶: 少量彗星, 方位和仰角都不均匀
-        az = tilt + i * 6.283 / PALMS + rnd.uniform(-0.25, 0.25)
-        el = math.radians((8, 48, 27, 62, -5, 38, 15, 70, 33)[i % 9] + rnd.uniform(-7, 7))
-        d = (math.cos(el) * math.cos(az), math.sin(el), math.cos(el) * math.sin(az))
-        out.append(dict(kind="palm", d=d, R=R_PALM * rnd.uniform(0.82, 1.1), tau=rnd.uniform(15, 19),
-                        g=rnd.uniform(0.34, 0.42), end=rnd.uniform(58, 74), life=72, head=7, n=340,
-                        hr=0.9, w=0.6, seed=rnd.uniform(1, 50)))
-    for i in range(STARS):                       # 外层菊: 球面上打乱, 快慢和燃尽时间各不相同
-        d = jitter(sphere(i, STARS), 0.09)
-        out.append(dict(kind="kiku", d=d, R=R_OUT * rnd.gauss(0.99, 0.035), tau=rnd.uniform(10, 12.5),
-                        g=rnd.uniform(0.09, 0.14), end=rnd.uniform(68, 94), life=20, head=2, n=22,
-                        hr=0.45, w=0.3, seed=rnd.uniform(1, 50), turn=rnd.uniform(34, 46),
-                        blink=rnd.uniform(52, 66), period=rnd.uniform(2.0, 3.6), bright=rnd.uniform(0.55, 1.0)))
-    return out
-
-def model(st, k, a, colors):
-    """返回 [(变量, 表达式)]: 第 k 个粒子在爆后第 a 刻的 px,py,pz, cr,cg,cb, al。两个模组通用"""
-    purple, red, gold = colors
-    step = lambda x: "min(max((%s)*1000,0),1)" % x
-    def rnd(i):
-        h = "sin(%s*%.4f+%.3f)*43758.5453" % (k, 12.9898 + i * 7.31, st["seed"] * (i + 1))
-        return "(%s-floor(%s))" % (h, h)
-    v = [("hd", step("%d-%s-0.5" % (st["head"], k))), ("u0", rnd(0)), ("sb", ("%.2f*u0*u0*u0" if st["kind"] == "palm" else "%.2f*u0") % st["end"]),
-         ("s", "hd*%s+(1-hd)*sb" % a), ("tp", "min(s,%.2f)" % st["end"]), ("q", "max(%s-s,0)" % a),
-         ("ex", "1-exp(0-tp/%.2f)" % st["tau"]), ("e", "%.3f*ex" % st["R"]),
-         ("drop", "%.3f*(tp-%.2f*ex)" % (st["g"], st["tau"])),
-         ("sc", "hd*%.2f+(1-hd)*(%.2f+0.045*q)" % (st["hr"], st["w"]))]
-    for i, (axis, d) in enumerate(zip("xyz", st["d"])):
-        extra = "-drop-(1-hd)*0.0035*q*q" if axis == "y" else ""
-        v.append(("p" + axis, "%.4f*e+sc*(%s-0.5)%s" % (d, rnd(i + 1), extra)))
-    v.append(("live", "%s*%s" % (step(a), step("%s-s+0.01" % a))))
-    if st["kind"] == "palm":
-        heada = "min(max((%.2f-%s)/10,0),1)" % (st["end"], a)
-        spark = "max(1-q/(%d*(0.5+%s)),0)*%s" % (st["life"], rnd(4), step("%.2f-sb" % st["end"]))
-        v.append(("al", "live*(hd*%s+(1-hd)*%s)" % (heada, spark)))
-        hc, sc = (1.0, 0.85, 0.45), gold
-    else:
-        on = step("sin(%s*%.2f+%.2f)+0.1" % (a, st["period"], st["seed"]))
-        heada = "min(max((%.2f-%s)/14,0),1)*(1-%s*(1-%s))" % (st["end"], a, step("%s-%.2f" % (a, st["blink"])), on)
-        spark = "0.9*max(1-q/(%d*(0.4+%s)),0)*%s" % (st["life"], rnd(4), step("42-sb"))
-        v.append(("al", "live*%.2f*(hd*%s+(1-hd)*%s)" % (st["bright"], heada, spark)))
-        v.append(("c", "min(max((%s-%.2f)/6,0),1)" % (a, st["turn"])))
-        hc, sc = None, (0.85, 0.5, 0.2)        # 引き: 暗橙色炭火
-    for i, ch in enumerate(("cr", "cg", "cb")):
-        h = "%.3f" % hc[i] if hc else "(%.3f+(%.3f)*c)" % (purple[i], red[i] - purple[i])
-        v.append((ch, "hd*%s+(1-hd)*%.3f" % (h, sc[i])))
-    return v
+SMOKE = (0.32, 0.4, 0.6)
 
 def rgbf(h):
     return [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
 
-def last(st):
-    return int(st["end"] + st["life"] * 1.6) + 2
+def step(x):
+    return "min(max((%s)*1000,0),1)" % x
+
+def ramp(x):
+    return "min(max(%s,0),1)" % x
+
+def rnd(k, seed, i):
+    h = "sin(%s*%.4f+%.3f)*43758.5453" % (k, 12.9898 + i * 7.31, seed * (i + 1))
+    return "(%s-floor(%s))" % (h, h)
+
+def mix(c0, c1, c2):
+    """按变量 c1, c2 做两段渐变"""
+    return "(%.3f+(%.3f)*c1+(%.3f)*c2)" % (c0, c1 - c0, c2 - c1)
+
+# ---------------- 开花的星体 ----------------
+def stars():
+    """固定随机种子: 每次生成结果相同"""
+    r = random.Random(1227)
+    out = []
+    for i in range(STARS):                       # 紫菊: 球面均匀分布, 带少量抖动
+        y = 1 - 2 * (i + 0.5) / STARS
+        h, g = math.sqrt(1 - y * y), i * 2.39996
+        v = [c + r.gauss(0, 0.07) for c in (h * math.cos(g), y, h * math.sin(g))]
+        m = math.sqrt(sum(c * c for c in v))
+        out.append(dict(kind="kiku", d=[c / m for c in v], R=R_OUT * r.gauss(0.99, 0.03),
+                        end=r.uniform(78, 86), g=r.uniform(0.0004, 0.0006), n=190, head=16,
+                        seed=r.uniform(1, 50), turn=r.uniform(52, 60), blink=r.uniform(64, 72),
+                        period=r.uniform(1.6, 2.6)))
+    tilt = r.random() * 6.28
+    for i in range(PALMS):                       # 金色椰子蕊: 内层少量粗金枝
+        az = tilt + i * 6.283 / PALMS + r.uniform(-0.25, 0.25)
+        el = math.radians((10, 50, -25, 65, -5, 35, 15, -55)[i] + r.uniform(-7, 7))
+        out.append(dict(kind="palm", d=[math.cos(el) * math.cos(az), math.sin(el), math.cos(el) * math.sin(az)],
+                        R=R_PALM * r.uniform(0.85, 1.12), end=r.uniform(60, 70), g=r.uniform(0.0011, 0.0015),
+                        n=100, head=4, seed=r.uniform(1, 50)))
+    return out
+
+def star(st, k, a, colors):
+    purple, red, _ = colors
+    palm = st["kind"] == "palm"
+    R = lambda i: rnd(k, st["seed"], i)
+    v = [("hd", step("%d-%s-0.5" % (st["head"], k))), ("u0", R(0)),
+         ("s", "hd*%s+(1-hd)*%.2f*u0" % (a, st["end"])), ("tp", "min(s,%.2f)" % st["end"]),
+         ("u", "tp/%.1f" % T_FULL),                       # 半径: 爆开一瞬间很快, 之后缓慢减速
+         ("e", "%.3f*(0.2*(1-exp(0-tp/4))+0.8*u*(1.15-0.15*u))" % st["R"]),
+         ("q", "max(%s-s,0)" % a), ("m", R(4)),
+         ("sm", "0" if palm else "(1-hd)*" + step("0.1-m")),     # 烟线
+         ("du", "(1-hd)*" + step("m-0.78")),                      # 四散的碎火星
+         ("w", "hd*%.2f+(1-hd)*(%.2f+0.008*q+du*(0.5+0.025*q))" % ((0.5, 0.2) if palm else (0.45, 0.06)))]
+    for i, (axis, d) in enumerate(zip("xyz", st["d"])):
+        extra = "-%.5f*tp*tp-(1-hd)*(1-0.6*sm)*0.0006*q*q" % st["g"] if axis == "y" else ""
+        v.append(("p" + axis, "%.4f*e+w*(%s-0.5)%s" % (d, R(i + 1), extra)))
+    v += [("c1", ramp("(q-12)/10")), ("c2", ramp("(q-24)/12")),
+          ("tw", "1-%s*%s*0.65" % (step("q-26"), step("sin(%s*1.9+%s*2.3)" % (a, k)))),
+          ("sp", "%s*tw" % ramp("(%s-q)/14" % (("12+26*%s+0.45*s" if palm else "10+36*%s+0.5*s") % R(5))))]
+    fade = ramp("(%.2f-%s)/10" % (st["end"] + 8, a))
+    if palm:
+        v.append(("al", "%s*(hd*%s+(1-hd)*0.55*sp)" % (step("%s-s+0.01" % a), fade)))
+        head = (1.0, 0.88, 0.5)
+        young, mid, old = (1.0, 0.86, 0.45), (1.0, 0.66, 0.18), (0.8, 0.45, 0.12)
+    else:
+        on = step("sin(%s*%.2f+%.2f)+0.1" % (a, st["period"], st["seed"]))
+        v.append(("al", "%s*(hd*%s*(1-%s*(1-%s))+(1-hd)*((1-sm)*0.75*sp+sm*0.4*%s))"
+                  % (step("%s-s+0.01" % a), fade, step("%s-%.2f" % (a, st["blink"])), on,
+                     ramp("(112-%s)/28" % a))))
+        v.append(("c", ramp("(%s-%.2f)/6" % (a, st["turn"]))))
+        head = None
+        young, mid, old = (0.92, 0.8, 1.0), (1.0, 0.85, 0.48), (0.66, 0.82, 0.3)
+    for i, ch in enumerate(("cr", "cg", "cb")):
+        h = "%.3f" % head[i] if head else "(%.3f+(%.3f)*c)" % (purple[i], red[i] - purple[i])
+        v.append((ch, "hd*%s+(1-hd)*((1-sm)*%s+sm*%.3f)" % (h, mix(young[i], mid[i], old[i]), SMOKE[i])))
+    return v
+
+# ---------------- 升空: 昇龍 ----------------
+def rise(k, a):
+    R = lambda i: rnd(k, 7.7, i)
+    v = [("hd", step("100-%s-0.5" % k)),
+         ("tb", "hd*min(%s,%d)+(1-hd)*%d*%s" % (a, RISE, RISE, R(0))),
+         ("h", "%d*(1-(1-tb/%d)*(1-tb/%d))" % (TOP, RISE, RISE)),
+         ("q", "max(%s-tb,0)" % a), ("m", R(4)), ("sm", "(1-hd)*" + step("0.12-m")),
+         ("w", "hd*1.1+(1-hd)*(0.3+0.012*q)"),
+         ("px", "0.9*sin(tb*0.23)+0.35*sin(tb*0.71+2)+w*(%s-0.5)" % R(1)),
+         ("py", "h+w*(%s-0.5)-(1-hd)*(1-0.7*sm)*0.0006*q*q" % R(2)),
+         ("pz", "0.9*cos(tb*0.23)+0.35*cos(tb*0.71+2)+w*(%s-0.5)" % R(3)),
+         ("c1", ramp("(q-10)/14")), ("c2", ramp("(q-24)/16")),
+         ("sp", ramp("(22+46*%s-q)/14" % R(5))),
+         ("al", "%s*(hd*%s+(1-hd)*((1-sm)*sp+sm*0.35*%s))"
+          % (step("%s-tb+0.01" % a), step("%.1f-%s" % (RISE + 0.5, a)), ramp("(%d-%s)/30" % (RISE + 80, a))))]
+    for i, ch in enumerate(("cr", "cg", "cb")):
+        v.append((ch, "hd*%.3f+(1-hd)*((1-sm)*%s+sm*%.3f)"
+                  % ((1.0, 0.97, 0.88)[i], mix((1.0, 0.95, 0.82)[i], (1.0, 0.82, 0.42)[i], (0.62, 0.78, 0.3)[i]), SMOKE[i])))
+    return v
+
+def burst_ball(k, a, seed, radius, alpha, color, sink="0"):
+    """爆点的球形小团: 闪光 / 残留的中心烟团 / 发射口火焰"""
+    R = lambda i: rnd(k, seed, i)
+    return [("h", "1-2*%s" % R(0)), ("o", "sqrt(1-h*h)"), ("g", "%s*6.283185" % R(1)),
+            ("r", "(0.2+0.8*%s)*%s" % (R(2), radius)),
+            ("px", "r*o*cos(g)"), ("py", "r*h-%s" % sink), ("pz", "r*o*sin(g)"),
+            ("al", alpha), ("cr", "%.3f" % color[0]), ("cg", "%.3f" % color[1]), ("cb", "%.3f" % color[2])]
+
+def groups(colors):
+    """[(名字, 是否在爆点, 粒子数, 模型(k,a), 延迟刻, 寿命刻, 点大小)]"""
+    cols = [rgbf(c) for c in colors]
+    out = [("launch", False, 120, lambda k, a: burst_ball(k, a, 3.1, "3*(1-exp(0-%s/3))" % a,
+            ramp("1-%s/16" % a), (1.0, 0.5, 0.15)), 0, 18, 1.2),
+           ("rise", False, 1500, rise, 0, RISE + 82, 1.0),
+           ("flash", True, 160, lambda k, a: burst_ball(k, a, 5.3, "5*(1-exp(0-%s/2))" % a,
+            "0.7*" + ramp("1-%s/8" % a), (1.0, 0.95, 0.92)), RISE, 10, 1.8),
+           ("core", True, 60, lambda k, a: burst_ball(k, a, 9.9, "2.2",
+            "0.25*" + ramp("(100-%s)/45" % a), (0.78, 0.74, 0.6), "0.0002*%s*%s" % (a, a)), RISE, 100, 1.6)]
+    for i, st in enumerate(stars()):
+        out.append(("s%d" % i, True, st["n"], lambda k, a, st=st: star(st, k, a, cols), RISE,
+                    int(st["end"]) + (72 if st["kind"] == "palm" else 84), 0.8 if st["kind"] == "palm" else 0.75))
+    return out
 
 # ---------------- ParticleDrawing ----------------
 def shell(name, at, delay, colors=COLORS, scale=1.0):
-    cols = [rgbf(c) for c in colors]
-    gold = colors[2]
     top = (at[0], at[1] + TOP, at[2])
-    def y(t):
-        q = "clamp((%s)/%d,0,1)" % (t, RISE)
-        return "(%d*(1-(1-%s)*(1-%s)))" % (TOP, q, q)
-    wob = lambda f: "(1.5*%s(s*0.31)+0.7*%s(s*0.83+2))" % (f, f)
-    out = [emitter(name + ".h", at, 80, sphere_lets() + [("s", "particle.ageTicks"), ("k", hsh(9))],
-        "vec3(%s+1.2*k*dx, %s+1.2*k*dy, %s+1.2*k*dz)" % (wob("sin"), y("s"), wob("cos")),
-        [], dot("fff2c0", 1.6), RISE, delay)]
-    out.append(emitter(name + ".t", at, 900,
-        [("q", hsh(1)), ("lag", "0.5+%d*q*q" % TAIL_LAG), ("w", "0.4+0.09*lag"),
-         ("s", "particle.ageTicks-lag")],
-        "vec3(%s+w*(%s-0.5)*2, %s-0.006*lag*lag+w*(%s-0.5), %s+w*(%s-0.5)*2)"
-        % (wob("sin"), hsh(2), y("s"), hsh(3), wob("cos"), hsh(4)),
-        [("color.a", "clamp(s,0,1)*(1-lag/%d)*(0.4+0.6*%s)" % (TAIL_LAG + 2, hsh(5)))],
-        dot(gold, 1.0), RISE + 6, delay))
-    start = delay + RISE
-    out.append(emitter(name + ".f", top, 160, sphere_lets() + [("e", expand(2)), ("k", "0.2+0.8*%s" % hsh(5))],
-        "vec3(dx*9*k*e, dy*9*k*e, dz*9*k*e)", [("color.a", fade(0.1))], dot("fff6e0", 1.8), 9, start))
-    out.append(emitter(name + ".tr", top, 260,
-        [("v", hsh(1)), ("w", "0.3+1.2*v")],
-        "vec3(1.5*v*v*7+w*(%s-0.5), 0-32*v-0.0015*particle.ageTicks*particle.ageTicks*(%s), w*(%s-0.5))" % (hsh(2), hsh(3), hsh(4)),
-        [("color.a", "clamp((65-30*v-30*%s-particle.ageTicks)/14,0,1)" % hsh(5))], dot(gold, 1.0), 68, start))
-    for i, st in enumerate(stars()):
-        lets = model(st, "sample.ordinal", "particle.ageTicks", cols)
-        palm = st["kind"] == "palm"
-        out.append(emitter("%s.s%d" % (name, i), top, st["n"], lets, "vec3(px, py, pz)",
-            [("color.r", "cr"), ("color.g", "cg"), ("color.b", "cb"), ("color.a", "al")],
-            dot("ffffff", 1.0 if palm else 0.9 + 0.8 * st["bright"]), last(st), start))
-    return out
+    return [emitter("%s.%s" % (name, g), top if burst else at, count,
+                    model("sample.ordinal", "particle.ageTicks"), "vec3(px, py, pz)",
+                    [("color.r", "cr"), ("color.g", "cg"), ("color.b", "cb"), ("color.a", "al")],
+                    dot("ffffff", size), life, delay + wait)
+            for g, burst, count, model, wait, life, size in groups(colors)]
 
 # ---------------- AnotherColorBlock ----------------
-def cmd(at, count, init, age, speed):
-    return ('particleex rgbaparameter minecraft:end_rod %s 0 0 0 0 %d "%s" 1 %d "%s" 1 xh_acb'
-            % (rel(*at), count - 1, init, age, speed))
-
 def acb(at=(0, 0, 0), colors=COLORS):
-    cols = [rgbf(c) for c in colors]
-    gold = cols[2]
     top = (at[0], at[1] + TOP, at[2])
-    col = lambda c: "%.3f,%.3f,%.3f" % tuple(c)
     out = []
-    # 升龙: 出生偏移 dx,dz (千分之一格) 记横向散布, dy 记落后弹头的刻数
-    for count, lag, width, c in ((100, "0", "1.2", rgbf("fff2c0")),
-                                 (1100, "0.5+%d*q*q" % TAIL_LAG, "0.4+0.09*(0.5+%d*q*q)" % TAIL_LAG, gold)):
-        init = ("q=random(); w=%s; a=random()*2*PI; r=w*random(); "
-                "x,y,z,cr,cg,cb,alpha=r*cos(a)/1000,(%s)/1000,r*sin(a)/1000,%s,0" % (width, lag, col(c)))
-        speed = ("l=dy*1000; s=t-l; h=%d*(1-(1-min(max(s/%d,0),1))^2); "
-                 "vx,vy,vz=dx*1000+1.5*sin(s*0.31)+0.7*sin(s*0.83+2)-x, h-0.006*l*l+dy-y, "
-                 "dz*1000+1.5*cos(s*0.31)+0.7*cos(s*0.83+2)-z; "
-                 "alpha=(s>0)*(s<%d)*(1-l/%d)*(0.5+0.5*random())" % (TOP, RISE, RISE, TAIL_LAG + 2))
-        out.append(cmd(at, count, init, RISE + TAIL_LAG + 4, speed))
-    wait = "a=max(t-%d,0); " % RISE
-    out.append(cmd(top, 300, "q=0.2+0.8*random(); h=1-2*random(); s=sqrt(1-h*h); g=random()*2*PI; "
-                             "x,y,z,cr,cg,cb,alpha=q*s*cos(g)*0.01,q*h*0.01,q*s*sin(g)*0.01,1,0.96,0.88,0", RISE + 10,
-                   wait + "e=900*(1-exp(0-a/2)); vx,vy,vz=dx+dx*e-x, dy+dy*e-y, dz+dz*e-z; "
-                          "alpha=(t>=%d)*max(1-a/8,0)" % RISE))
-    out.append(cmd(top, 260, "v=random(); w=0.3+1.2*v; x,y,z,cr,cg,cb,alpha=10.5*v*v+w*(random()-0.5),0-32*v,w*(random()-0.5),%s,0" % col(gold),
-                   RISE + 70, wait + "v=min(max(0-dy/32,0),1); vx,vy,vz=dx-x, dy-0.0008*a*a-y, dz-z; "
-                                     "alpha=(t>=%d)*min(max((60-30*v-a)/14,0),1)*(0.5+0.5*random())" % RISE))
-    # 每颗星一条命令: 出生偏移 (0.5+0.02*k, 0, 0) 记录粒子序号 k
-    for st in stars():
-        init = "k=t; x,y,z,cr,cg,cb,alpha=0.5+0.02*k,0,0,1,1,1,0"
-        speed = (wait + "k=floor((ddis-0.5)/0.02+0.5); " +
-                 "".join("%s=%s; " % kv for kv in model(st, "k", "a", cols)) +
-                 "vx,vy,vz=px-x, py-y, pz-z; alpha=(t>=%d)*al" % RISE)
-        out.append(cmd(top, st["n"], init, RISE + last(st), speed))
+    # 每组一条命令: 出生偏移 (0.5+0.02*k, 0, 0) 记录粒子序号 k
+    for g, burst, count, model, wait, life, _ in groups(colors):
+        speed = ("a=max(t-%d,0); k=floor((ddis-0.5)/0.02+0.5); " % wait +
+                 "".join("%s=%s; " % kv for kv in model("k", "a")) +
+                 "vx,vy,vz=px-x, py-y, pz-z; alpha=(t>=%d)*al" % wait)
+        out.append('particleex rgbaparameter minecraft:end_rod %s 0 0 0 0 %d "%s" 1 %d "%s" 1 xh_acb'
+                   % (rel(*(top if burst else at)), count - 1,
+                      "k=t; x,y,z,cr,cg,cb,alpha=0.5+0.02*k,0,0,1,1,1,0", wait + life, speed))
     return out
