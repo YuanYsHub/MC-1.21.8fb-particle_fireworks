@@ -1,5 +1,5 @@
 """烟花公共部件。所有样式都是: 升空弹(球形弹头 + 尖尾) -> 爆炸。"""
-import math
+import math, re
 
 def hsh(k):
     """按粒子序号生成 0..1 的固定伪随机数"""
@@ -19,6 +19,9 @@ def emitter(name, at, count, lets, pos, sets, look, life, delay):
         s += " let { %s }" % " ".join("%s = %s;" % kv for kv in lets)
     s += " both { pos = %s;" % pos
     s += "".join(" %s = %s;" % kv for kv in sets) + " }"
+    # 模组规定: 公式写了 color.r/g/b 时, look 里不能再写 color, 否则整条命令被拒绝 (函数里不显示报错)
+    if any(k[:7] in ("color.r", "color.g", "color.b") or k == "color" for k, _ in sets):
+        look = re.sub(r"^color #\w+ ", "", look)
     s += " look %s life %d rate all max all" % (look, life)
     if delay:
         s += " window %d" % delay
